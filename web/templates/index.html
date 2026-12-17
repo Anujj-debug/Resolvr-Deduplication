@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RESOLVR — Record Deduplication</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="paper-body">
+
+    <!-- Minimal Clean Header -->
+    <header class="paper-header">
+        <div class="header-inner">
+            <div class="brand-area">
+                <span class="brand-title">RESOLVR</span>
+                <span class="brand-sub">DEDUPLICATION</span>
+            </div>
+            <nav class="nav-links">
+                <a href="#pipeline" class="nav-item active" onclick="switchSection('pipeline')">Pipeline</a>
+                <a href="#benchmark" class="nav-item" onclick="switchSection('benchmark')">Benchmarks</a>
+                <a href="#clusters" class="nav-item" onclick="switchSection('clusters')">Clusters</a>
+                <a href="#upload" class="nav-item" onclick="switchSection('upload')">Upload</a>
+                <a href="/api/merge/export" class="header-btn">
+                    <i class="bi bi-download"></i> Export CSV
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Container (Max-Width 1120px Centered) -->
+    <main class="page-container">
+
+        <!-- Hero Title Section (Spacious & Minimal) -->
+        <section class="hero-block">
+            <h1 class="page-headline">Record deduplication<span class="dot-coral">.</span></h1>
+            <p class="page-lead">
+                Approximate matching, multi-pass candidate blocking, and golden record resolution.
+            </p>
+        </section>
+
+        <!-- 3 Clean Metric Cards (Spacious, Minimal) -->
+        <section class="metrics-row mb-5">
+            <div class="metric-box">
+                <span class="paper-tag tag-peach">INPUT DATA</span>
+                <div class="metric-number" id="kpiTotalRecords">750</div>
+                <div class="metric-title">Total Records</div>
+                <div class="metric-desc">600 unique entities + 150 duplicates</div>
+            </div>
+
+            <div class="metric-box">
+                <span class="paper-tag tag-green">BLOCKING</span>
+                <div class="metric-number text-green">92.6%</div>
+                <div class="metric-title">Pair Space Reduction</div>
+                <div class="metric-desc">Reduced to 20,678 candidates from 280,875</div>
+            </div>
+
+            <div class="metric-box">
+                <span class="paper-tag tag-blue">ACCURACY</span>
+                <div class="metric-number text-blue">100.0%</div>
+                <div class="metric-title">Duplicate Recall</div>
+                <div class="metric-desc">150 of 150 true duplicates preserved</div>
+            </div>
+        </section>
+
+        <!-- SECTION 1: MATCHING PIPELINE (ACTIVE BY DEFAULT) -->
+        <section id="section-pipeline" class="view-section active">
+            <div class="row g-4">
+                
+                <!-- Left: Minimal Settings Panel -->
+                <div class="col-lg-4">
+                    <div class="paper-card">
+                        <span class="paper-tag tag-peach">CONFIGURATION</span>
+                        <h2 class="card-title mt-2">Matching Rules</h2>
+                        <p class="card-desc">Set algorithm thresholds to balance precision and recall.</p>
+
+                        <div class="form-group mb-3">
+                            <label class="input-label">Algorithm Technique</label>
+                            <select class="paper-select" id="pipelineTechnique">
+                                <option value="weighted" selected>Multi-Field Weighted Model</option>
+                                <option value="tfidf">TF-IDF Character n-grams Cosine</option>
+                                <option value="levenshtein">Normalized Levenshtein Distance</option>
+                                <option value="jaro_winkler">Jaro-Winkler Similarity</option>
+                                <option value="jaccard">Jaccard Token Overlap</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="input-label mb-0">Match Threshold (T_HIGH)</label>
+                                <span class="val-pill" id="valTHigh">0.79</span>
+                            </div>
+                            <input type="range" class="paper-range" id="sliderTHigh" min="0.50" max="0.99" step="0.01" value="0.79" oninput="document.getElementById('valTHigh').innerText = this.value">
+                            <div class="input-hint">Score &ge; T_HIGH: Classified as definite duplicate.</div>
+                        </div>
+
+                        <div class="form-group mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="input-label mb-0">Review Threshold (T_LOW)</label>
+                                <span class="val-pill" id="valTLow">0.60</span>
+                            </div>
+                            <input type="range" class="paper-range" id="sliderTLow" min="0.20" max="0.80" step="0.01" value="0.60" oninput="document.getElementById('valTLow').innerText = this.value">
+                            <div class="input-hint">Scores between T_LOW and T_HIGH are flagged for review.</div>
+                        </div>
+
+                        <!-- Minimal Field Weights Clean Box -->
+                        <div class="field-weights-box mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="sub-heading">Field Weights</span>
+                                <span class="text-muted fs-8 font-monospace">Sum = 1.0</span>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <span class="sub-label">Name (0.4)</span>
+                                    <input type="number" step="0.05" class="paper-num-input" id="wName" value="0.4">
+                                </div>
+                                <div class="col-6">
+                                    <span class="sub-label">Address (0.3)</span>
+                                    <input type="number" step="0.05" class="paper-num-input" id="wAddr" value="0.3">
+                                </div>
+                                <div class="col-6">
+                                    <span class="sub-label">Phone (0.2)</span>
+                                    <input type="number" step="0.05" class="paper-num-input" id="wPhone" value="0.2">
+                                </div>
+                                <div class="col-6">
+                                    <span class="sub-label">City (0.1)</span>
+                                    <input type="number" step="0.05" class="paper-num-input" id="wCity" value="0.1">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" class="paper-action-btn w-100" id="btnRunPipeline" onclick="runDetectionPipeline()">
+                            Run Deduplication
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right: Clean Results Panel -->
+                <div class="col-lg-8">
+                    <div class="paper-card h-100">
+                        <div class="d-flex justify-content-between align-items-center pb-3 border-bottom-black">
+                            <div>
+                                <span class="paper-tag tag-green">LIVE RESULTS</span>
+                                <h2 class="card-title mt-1 mb-0">Detected Duplicate Pairs</h2>
+                            </div>
+                            <div id="pipelineStatusBadge">
+                                <span class="status-indicator">Ready to run</span>
+                            </div>
+                        </div>
+
+                        <!-- 3 Summary Pills -->
+                        <div class="results-stats-bar mt-3 mb-3">
+                            <div class="stat-pill">
+                                <span class="stat-num text-green" id="countMatches">-</span>
+                                <span class="stat-name">Matches</span>
+                            </div>
+                            <div class="stat-pill">
+                                <span class="stat-num text-coral" id="countPossible">-</span>
+                                <span class="stat-name">Under Review</span>
+                            </div>
+                            <div class="stat-pill">
+                                <span class="stat-num text-dark" id="countClusters">-</span>
+                                <span class="stat-name">Clusters</span>
+                            </div>
+                        </div>
+
+                        <!-- Clean Minimal Results Table -->
+                        <div class="table-container">
+                            <table class="clean-paper-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 40%">Record A</th>
+                                        <th style="width: 40%">Record B</th>
+                                        <th style="width: 10%" class="text-center">Score</th>
+                                        <th style="width: 10%" class="text-center">Decision</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pipelinePairsBody">
+                                    <tr>
+                                        <td colspan="4" class="empty-state">
+                                            Click <strong>Run Deduplication</strong> to compute similarity scores and flag duplicates.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION 2: BENCHMARK & EVALUATION -->
+        <section id="section-benchmark" class="view-section">
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="paper-card h-100">
+                        <span class="paper-tag tag-peach">EXPERIMENT RESULTS</span>
+                        <h2 class="card-title mt-2">Technique Benchmark</h2>
+                        <p class="card-desc">Comparison on 750 records across 20,678 candidate comparisons.</p>
+
+                        <div class="table-container mt-3">
+                            <table class="clean-paper-table">
+                                <thead>
+                                    <tr>
+                                        <th>Technique</th>
+                                        <th class="text-center">Threshold</th>
+                                        <th class="text-center">Precision</th>
+                                        <th class="text-center">Recall</th>
+                                        <th class="text-center">F1</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="benchmarkTableBody">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="paper-card h-100">
+                        <span class="paper-tag tag-green">METRIC VISUALIZATION</span>
+                        <h2 class="card-title mt-2">Precision & Recall Distribution</h2>
+                        <p class="card-desc">Performance trade-offs across string and token metrics.</p>
+                        
+                        <div class="chart-wrapper mt-3">
+                            <canvas id="benchmarkChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clean Slide 8 Real-World Inspector -->
+                <div class="col-12">
+                    <div class="paper-card">
+                        <div class="d-flex justify-content-between align-items-center pb-2 border-bottom-black mb-3">
+                            <div>
+                                <span class="paper-tag tag-blue">PAIRWISE INSPECTION</span>
+                                <h2 class="card-title mt-1 mb-0">Noise Pattern Test Cases</h2>
+                            </div>
+                            <button class="small-paper-btn" onclick="loadWorkedExamples()">
+                                <i class="bi bi-arrow-clockwise"></i> Recalculate
+                            </button>
+                        </div>
+
+                        <div class="table-container">
+                            <table class="clean-paper-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 32%">Record A</th>
+                                        <th style="width: 32%">Record B</th>
+                                        <th class="text-center" style="width: 9%">Levenshtein</th>
+                                        <th class="text-center" style="width: 9%">Jaro-Winkler</th>
+                                        <th class="text-center" style="width: 9%">Jaccard</th>
+                                        <th class="text-center" style="width: 9%">Weighted</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="workedExamplesBody">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: CLUSTERS & GOLDEN RECORDS -->
+        <section id="section-clusters" class="view-section">
+            <div class="paper-card">
+                <div class="d-flex justify-content-between align-items-center pb-3 border-bottom-black mb-4">
+                    <div>
+                        <span class="paper-tag tag-purple">ENTITY RESOLUTION</span>
+                        <h2 class="card-title mt-1 mb-0">Entity Clusters & Golden Records</h2>
+                        <p class="card-desc mb-0">Review clustered records and export the consolidated dataset.</p>
+                    </div>
+                    <a href="/api/merge/export" class="paper-action-btn btn-sm">
+                        <i class="bi bi-download me-1"></i> Export Cleaned CSV
+                    </a>
+                </div>
+
+                <div id="clustersContainer">
+                    <div class="empty-state py-5">
+                        <i class="bi bi-collection display-6 d-block mb-3 text-muted"></i>
+                        <p class="fs-6 text-muted mb-3">Run the matching pipeline to group duplicate pairs into clusters.</p>
+                        <button class="paper-action-btn" onclick="runDetectionPipeline(); switchSection('pipeline');">
+                            Run Pipeline First
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: UPLOAD CUSTOM DATASET -->
+        <section id="section-upload" class="view-section">
+            <div class="paper-card">
+                <span class="paper-tag tag-peach">DATA INGESTION</span>
+                <h2 class="card-title mt-2">Upload External Dataset</h2>
+                <p class="card-desc">Upload a CSV to detect duplicates using candidate blocking and similarity rules.</p>
+
+                <div class="upload-dropzone mt-4">
+                    <i class="bi bi-file-earmark-spreadsheet display-4 text-coral d-block mb-3"></i>
+                    <h3 class="fs-5 fw-bold mb-1">Select a CSV File</h3>
+                    <p class="text-muted fs-8 mb-3">Expected columns: <code>name</code>, <code>address</code>, <code>city</code>, <code>phone</code></p>
+                    <input type="file" id="customCsvInput" accept=".csv" class="file-input-paper mb-3">
+                    <div>
+                        <button class="paper-action-btn" onclick="uploadCustomCsv()">
+                            Upload & Process Dataset
+                        </button>
+                    </div>
+                </div>
+                <div id="uploadFeedback" class="d-none mt-3"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Rich Editorial Paper Footer -->
+    <footer class="rich-paper-footer">
+        <div class="footer-inner">
+            
+            <!-- Top Column Grid -->
+            <div class="row g-4 pb-4 border-bottom-ink">
+                <!-- Column 1: Brand & Purpose -->
+                <div class="col-lg-4 col-md-6">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="brand-title text-ink">RESOLVR</span>
+                        <span class="paper-tag tag-peach">v2.4 PRO</span>
+                    </div>
+                    <p class="footer-desc">
+                        Enterprise-grade entity resolution, candidate blocking, and fuzzy record linkage. Built to detect approximate duplicates across typographical, phonetic, and formatting discrepancies.
+                    </p>
+                    <div class="engine-badge-pill">
+                        <span class="status-pulse-dot"></span>
+                        <span class="fs-8 fw-bold">Active Engine &bull; Multi-Pass Indexing</span>
+                    </div>
+                </div>
+
+                <!-- Column 2: Supported Methods -->
+                <div class="col-lg-3 col-md-6">
+                    <h4 class="footer-heading">Similarity Models</h4>
+                    <ul class="footer-list">
+                        <li><span class="bullet-dash">&mdash;</span> Multi-Field Weighted Combination</li>
+                        <li><span class="bullet-dash">&mdash;</span> Character n-gram TF-IDF Cosine</li>
+                        <li><span class="bullet-dash">&mdash;</span> Normalized Levenshtein Edit</li>
+                        <li><span class="bullet-dash">&mdash;</span> Jaro-Winkler Prefix Metric</li>
+                        <li><span class="bullet-dash">&mdash;</span> Jaccard Word Token Overlap</li>
+                    </ul>
+                </div>
+
+                <!-- Column 3: Architecture Capabilities -->
+                <div class="col-lg-2 col-md-6">
+                    <h4 class="footer-heading">Pipeline Core</h4>
+                    <ul class="footer-list">
+                        <li><a href="#pipeline" class="footer-link" onclick="switchSection('pipeline')">Multi-Pass Blocking</a></li>
+                        <li><a href="#pipeline" class="footer-link" onclick="switchSection('pipeline')">Fellegi-Sunter 3-Way</a></li>
+                        <li><a href="#clusters" class="footer-link" onclick="switchSection('clusters')">DSU Entity Clustering</a></li>
+                        <li><a href="#clusters" class="footer-link" onclick="switchSection('clusters')">Golden Survivorship</a></li>
+                        <li><a href="#upload" class="footer-link" onclick="switchSection('upload')">Custom Ingestion</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 4: Quick Action Box -->
+                <div class="col-lg-3 col-md-6">
+                    <div class="footer-action-box">
+                        <span class="paper-tag tag-green mb-2 d-inline-block">EXPORT READY</span>
+                        <h5 class="fs-7 fw-bold mb-1">Export Clean Dataset</h5>
+                        <p class="fs-8 text-muted mb-3">Download master records with duplicates consolidated into survivors.</p>
+                        <a href="/api/merge/export" class="paper-action-btn btn-sm w-100">
+                            <i class="bi bi-download me-1"></i> Download CSV
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Sub-Footer Bar -->
+            <div class="footer-bottom-bar pt-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="fs-8 text-muted">
+                    &copy; 2026 <strong>RESOLVR Engine</strong> &bull; Non-Destructive Master Data Management & Entity Resolution.
+                </div>
+                <div class="d-flex align-items-center gap-3 fs-8">
+                    <span class="font-monospace text-muted"><i class="bi bi-cpu me-1"></i> 20,678 pairs in 2.8s</span>
+                    <a href="#" class="back-to-top-btn" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;">
+                        Back to top <i class="bi bi-arrow-up-short"></i>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>

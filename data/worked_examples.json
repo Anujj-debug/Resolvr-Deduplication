@@ -1,0 +1,117 @@
+[
+  {
+    "example_no": 1,
+    "description": "Rahul Saxena (Typo & Abbreviation)",
+    "rec_a": {
+      "record_id": 1,
+      "name": "Rahul Saxena",
+      "address": "11 Gandhi Road",
+      "city": "Delhi",
+      "phone": "9810112233",
+      "original_entity_id": 1,
+      "is_duplicate": false
+    },
+    "rec_b": {
+      "record_id": 601,
+      "name": "RahulSaxena",
+      "address": "11 Gandhi Rd",
+      "city": "Delhi",
+      "phone": "9810112233",
+      "original_entity_id": 1,
+      "is_duplicate": true
+    },
+    "is_duplicate": true
+  },
+  {
+    "example_no": 2,
+    "description": "Mohit Dubey (Case & Spacing & Typo)",
+    "rec_a": {
+      "record_id": 2,
+      "name": "Mohit Dubey",
+      "address": "214 Market Road",
+      "city": "Meerut",
+      "phone": "9820334455",
+      "original_entity_id": 2,
+      "is_duplicate": false
+    },
+    "rec_b": {
+      "record_id": 602,
+      "name": "MOHIA DUBEY",
+      "address": "214 MarkettRd",
+      "city": "Meerut",
+      "phone": "9820334455",
+      "original_entity_id": 2,
+      "is_duplicate": true
+    },
+    "is_duplicate": true
+  },
+  {
+    "example_no": 3,
+    "description": "Deepak Tiwari (Initial & Typo)",
+    "rec_a": {
+      "record_id": 3,
+      "name": "Deepak Tiwari",
+      "address": "190 Park Road",
+      "city": "Delhi",
+      "phone": "9830556677",
+      "original_entity_id": 3,
+      "is_duplicate": false
+    },
+    "rec_b": {
+      "record_id": 603,
+      "name": "D. Tiwdri",
+      "address": "190 Park Road",
+      "city": "Delhi",
+      "phone": "9830556677",
+      "original_entity_id": 3,
+      "is_duplicate": true
+    },
+    "is_duplicate": true
+  },
+  {
+    "example_no": 4,
+    "description": "Sanjay Yadav (Typo in address & city)",
+    "rec_a": {
+      "record_id": 4,
+      "name": "Sanjay Yadav",
+      "address": "215 Civil Road",
+      "city": "Lucknow",
+      "phone": "9840778899",
+      "original_entity_id": 4,
+      "is_duplicate": false
+    },
+    "rec_b": {
+      "record_id": 604,
+      "name": "Sanjay Yadav",
+      "address": "215 Cviil Rd",
+      "city": "Lucknoow",
+      "phone": "9840778899",
+      "original_entity_id": 4,
+      "is_duplicate": true
+    },
+    "is_duplicate": true
+  },
+  {
+    "example_no": 5,
+    "description": "Deepak Yadav vs Priya Tiwari (Non-Match Negative Pair)",
+    "rec_a": {
+      "record_id": 5,
+      "name": "Deepak Yadav",
+      "address": "102 Canal Road",
+      "city": "Ghaziabad",
+      "phone": "9850991122",
+      "original_entity_id": 5,
+      "is_duplicate": false
+    },
+    "rec_b": {
+      "record_id": 6,
+      "name": "Priya Tiwari",
+      "address": "108 Nehru Road",
+      "city": "Delhi",
+      "phone": "9860113344",
+      "original_entity_id": 6,
+      "is_duplicate": false
+    },
+    "is_duplicate": false
+  }
+]
